@@ -45,4 +45,8 @@ class _MealListScreenState extends State<MealListScreen> {
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MealDetailScreen(mealId: meals[index].id))),
             ),
           );
-       
+        },
+      ),
+    );
+  }
+}
