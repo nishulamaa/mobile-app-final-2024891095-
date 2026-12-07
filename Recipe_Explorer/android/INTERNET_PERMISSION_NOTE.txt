@@ -1,6 +1,0 @@
-For Android release builds, open android/app/src/main/AndroidManifest.xml
-and add this line inside the <manifest> element, above <application>:
-
-<uses-permission android:name="android.permission.INTERNET" />
-
-Flutter debug templates commonly already include internet permission.
