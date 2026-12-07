@@ -1,13 +1,8 @@
 # Recipe Explorer
 
 ## Student information
-<<<<<<< HEAD
 - Student name: Replace with your name
 - Student ID: Replace with your student ID
-=======
-- Student name: Tamang Nischala
-- Student ID: 2024891095
->>>>>>> b6ed9ca280c7efc75be4952d79ea9d0ea5bdd42e
 - App name: Recipe Explorer
 
 ## Flutter version
@@ -34,4 +29,4 @@ The app uses TheMealDB test API:
 `https://www.themealdb.com/api/json/v1/1`
 
 ## Screenshots
-Add at least three screenshots of your running app before submission.
+
