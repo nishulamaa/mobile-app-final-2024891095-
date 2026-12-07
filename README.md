@@ -1,8 +1,8 @@
 # Recipe Explorer
 
 ## Student information
-- Student name: Replace with your name
-- Student ID: Replace with your student ID
+- Student name: Tamang Nischala
+- Student ID: 2024891095
 - App name: Recipe Explorer
 
 ## Flutter version
