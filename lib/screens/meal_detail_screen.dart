@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/meal.dart';
+import '../services/favorites_storage.dart';
 import '../services/meal_api.dart';
 
 class MealDetailScreen extends StatefulWidget {
@@ -12,25 +13,85 @@ class MealDetailScreen extends StatefulWidget {
 
 class _MealDetailScreenState extends State<MealDetailScreen> {
   final MealApi _api = MealApi();
+  final FavoritesStorage _storage = FavoritesStorage();
   late Future<Meal> _future;
+  Meal? _meal; // the loaded meal, needed when the heart is tapped
+  bool _isFavorite = false;
 
   @override
   void initState() {
     super.initState();
-    _future = _api.getMealDetails(widget.mealId);
+    _future = _loadMeal();
+  }
+
+  // Fetches the meal, then checks whether it is already in favorites.
+  Future<Meal> _loadMeal() async {
+    final meal = await _api.getMealDetails(widget.mealId);
+    bool isFav = false;
+    try {
+      final favorites = await _storage.loadFavorites();
+      isFav = favorites.any((m) => m.id == meal.id);
+    } catch (_) {
+      // If reading favorites fails, just show an empty heart.
+    }
+    if (mounted) {
+      setState(() {
+        _meal = meal;
+        _isFavorite = isFav;
+      });
+    }
+    return meal;
+  }
+
+  // Adds the meal to favorites, or removes it if it is already there.
+  Future<void> _toggleFavorite() async {
+    final meal = _meal;
+    if (meal == null) return;
+    try {
+      final favorites = await _storage.loadFavorites();
+      if (_isFavorite) {
+        favorites.removeWhere((m) => m.id == meal.id);
+      } else {
+        favorites.add(meal);
+      }
+      await _storage.saveFavorites(favorites);
+      if (!mounted) return;
+      setState(() => _isFavorite = !_isFavorite);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_isFavorite ? 'Added to favorites' : 'Removed from favorites'),
+        duration: const Duration(seconds: 1),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not update favorites. Please try again.')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Recipe Details')),
+      appBar: AppBar(
+        title: const Text('Recipe Details'),
+        actions: [
+          IconButton(
+            tooltip: _isFavorite ? 'Remove from favorites' : 'Add to favorites',
+            onPressed: _meal == null ? null : _toggleFavorite,
+            icon: Icon(
+              _isFavorite ? Icons.favorite : Icons.favorite_border,
+              color: _isFavorite ? Colors.red : null,
+            ),
+          ),
+        ],
+      ),
       body: FutureBuilder<Meal>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
           if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Text('Unable to load recipe details.'),
-            FilledButton(onPressed: () => setState(() => _future = _api.getMealDetails(widget.mealId)), child: const Text('Retry')),
+            FilledButton(onPressed: () => setState(() => _future = _loadMeal()), child: const Text('Retry')),
           ]));
           final meal = snapshot.data!;
           return ListView(
