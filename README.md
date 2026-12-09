@@ -30,15 +30,24 @@ The app uses TheMealDB test API:
 
 
 ## Screenshot
+
+### Home Page
 ![Home Page](screenshots/image1.png)
 
 
+### Search Food
 ![Search Food](screenshots/image2.png)
 
 
+### Recipes
 ![Recipe](screenshots/image3.png)
 
+
+### Adding Favorites
 ![Favorites Screen](screenshots/image5.png)
 
+
+
+### Favorites Screen
 ![View meal List](screenshots/image6.png)
 
