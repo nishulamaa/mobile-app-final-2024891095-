@@ -47,7 +47,7 @@ The app uses TheMealDB test API:
 
 ### Adding Favorites
 ![Favorites Screen](screenshots/image5.png)
-
+![Favorites Screen](screenshots/image7.png)
 
 
 ### Favorites Screen
