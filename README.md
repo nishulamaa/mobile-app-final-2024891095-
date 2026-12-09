@@ -29,13 +29,17 @@ The app uses TheMealDB test API:
 `https://www.themealdb.com/api/json/v1/1`
 
 
-## Screenshots
-Home page
+## Screenshot
 ![Home Page](screenshots/image1.png)
 
-Search Food
+
 ![Search Food](screenshots/image2.png)
 
-Recipes
+
 ![Recipe](screenshots/image3.png)
+
+
+
+![Favorites](screenshots/image5.png)
+![Favorite Screen](screenshots/image6.png)
 
