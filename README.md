@@ -30,10 +30,12 @@ The app uses TheMealDB test API:
 
 
 ## Screenshots
-
+Home page
 ![Home Page](screenshots/image1.png)
 
-![Dashboard](screenshots/image2.png)
+Search Food
+![Search Food](screenshots/image2.png)
 
+Recipes
 ![Recipe](screenshots/image3.png)
 
