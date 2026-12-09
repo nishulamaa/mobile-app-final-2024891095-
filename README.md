@@ -28,5 +28,12 @@ Run `flutter --version` in the terminal and record the installed version here.
 The app uses TheMealDB test API:
 `https://www.themealdb.com/api/json/v1/1`
 
+
 ## Screenshots
+
+![Home Page](screenshots/image1.png)
+
+![Dashboard](screenshots/image2.png)
+
+![Recipe](screenshots/image3.png)
 

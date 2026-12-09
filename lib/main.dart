@@ -60,9 +60,9 @@ class _MainNavigationState extends State<MainNavigation> {
           children: [
             Text('App: Recipe Explorer'),
             SizedBox(height: 8),
-            Text('Student: YOUR NAME'),
+            Text('Student: Tamang Nischala'),
             SizedBox(height: 8),
-            Text('Student ID: YOUR STUDENT ID'),
+            Text('Student ID: 2025891095'),
             SizedBox(height: 12),
             Text('Discover meals, explore ingredients, and save your favorite recipes.'),
           ],
