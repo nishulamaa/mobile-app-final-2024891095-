@@ -38,8 +38,7 @@ The app uses TheMealDB test API:
 
 ![Recipe](screenshots/image3.png)
 
+![Favorites Screen](screenshots/image5.png)
 
-
-![Favorites](screenshots/image5.png)
-![Favorite Screen](screenshots/image6.png)
+![View meal List](screenshots/image6.png)
 
