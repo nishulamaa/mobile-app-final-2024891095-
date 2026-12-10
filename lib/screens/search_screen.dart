@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/meal.dart';
 import '../services/meal_api.dart';
@@ -12,67 +13,109 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  final _controller = TextEditingController();
   final MealApi _api = MealApi();
-  List<Meal> _results = [];
-  bool _loading = false;
+  final TextEditingController _controller = TextEditingController();
+  Timer? _debounce;
+  Future<List<Meal>>? _resultsFuture;
   bool _searched = false;
-  String? _error;
 
-  Future<void> _search() async {
-    final query = _controller.text.trim();
-    if (query.isEmpty) return;
-    setState(() { _loading = true; _searched = true; _error = null; });
-    try {
-      final results = await _api.searchMeals(query);
-      if (!mounted) return;
-      setState(() => _results = results);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() { _error = 'Search failed. Check your connection and try again.'; _results = []; });
-    } finally {
-      if (mounted) setState(() => _loading = false);
+  void _search(String value) {
+    _debounce?.cancel();
+    if (value.trim().isEmpty) {
+      setState(() {
+        _searched = false;
+        _resultsFuture = null;
+      });
+      return;
     }
+    _debounce = Timer(const Duration(milliseconds: 450), () {
+      if (!mounted) return;
+      setState(() {
+        _searched = true;
+        _resultsFuture = _api.searchMeals(value.trim());
+      });
+    });
   }
 
   @override
-  void dispose() { _controller.dispose(); super.dispose(); }
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: TextField(
-          controller: _controller,
-          textInputAction: TextInputAction.search,
-          onSubmitted: (_) => _search(),
-          decoration: InputDecoration(
-            hintText: 'Search meals by name',
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: IconButton(icon: const Icon(Icons.arrow_forward), onPressed: _search),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-        ),
-      ),
-      if (_loading) const LinearProgressIndicator(),
-      if (_error != null) Padding(padding: const EdgeInsets.all(16), child: Text(_error!)),
-      Expanded(
-        child: !_searched
-          ? const Center(child: Text('Search for a meal, for example “chicken”.'))
-          : _loading ? const SizedBox()
-          : _results.isEmpty ? const Center(child: Text('No meals found. Try another name.'))
-          : GridView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _results.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, childAspectRatio: .82, crossAxisSpacing: 12, mainAxisSpacing: 12),
-              itemBuilder: (context, index) => MealCard(
-                meal: _results[index],
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MealDetailScreen(mealId: _results[index].id))),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: TextField(
+            controller: _controller,
+            onChanged: _search,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Search meals, e.g. chicken',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.clear),
+                onPressed: () {
+                  _controller.clear();
+                  _search('');
+                },
               ),
             ),
-      ),
-    ]);
+          ),
+        ),
+        Expanded(
+          child: !_searched
+              ? const Center(child: Text('Search for your favorite meals.'))
+              : FutureBuilder<List<Meal>>(
+                  future: _resultsFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snapshot.hasError) {
+                      return _MessageView(
+                        message: 'Search failed. Check your internet connection.',
+                        onRetry: () => _search(_controller.text),
+                      );
+                    }
+                    final meals = snapshot.data ?? [];
+                    if (meals.isEmpty) {
+                      return const Center(child: Text('No meals found. Try another name.'));
+                    }
+                    return ListView.builder(
+                      padding: const EdgeInsets.all(12),
+                      itemCount: meals.length,
+                      itemBuilder: (context, index) => MealCard(
+                        meal: meals[index],
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => MealDetailScreen(mealId: meals[index].id)),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
   }
 }
-//search fixing
+
+class _MessageView extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _MessageView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Text(message),
+      const SizedBox(height: 10),
+      FilledButton(onPressed: onRetry, child: const Text('Retry')),
+    ]),
+  );
+}

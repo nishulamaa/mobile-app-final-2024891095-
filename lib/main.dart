@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'screens/about_screen.dart';
+import 'screens/favorites_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/search_screen.dart';
-import 'screens/favorites_screen.dart';
+import 'screens/shopping_list_screen.dart';
+import 'services/favorites_storage.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const RecipeExplorerApp());
 }
 
@@ -12,20 +16,46 @@ class RecipeExplorerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const seedColor = Color(0xFF2E7D5B);
+
     return MaterialApp(
       title: 'Recipe Explorer',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
+        useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF238B65),
+          seedColor: seedColor,
           brightness: Brightness.light,
         ),
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF7FAF8),
+        scaffoldBackgroundColor: const Color(0xFFF7FAF7),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFF7FAF8),
-          foregroundColor: Color(0xFF173D30),
+          backgroundColor: Color(0xFFF7FAF7),
+          foregroundColor: Color(0xFF173D2D),
           centerTitle: false,
+          elevation: 0,
+        ),
+        cardTheme: CardThemeData(
+          color: Colors.white,
+          elevation: 1,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFE2EAE4)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: seedColor, width: 1.5),
+          ),
         ),
       ),
       home: const MainNavigation(),
@@ -49,32 +79,10 @@ class _MainNavigationState extends State<MainNavigation> {
     FavoritesScreen(),
   ];
 
-  void _showAboutDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('About Recipe Explorer'),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('App: Recipe Explorer'),
-            SizedBox(height: 8),
-            Text('Student: Tamang Nischala'),
-            SizedBox(height: 8),
-            Text('Student ID: 2025891095'),
-            SizedBox(height: 12),
-            Text('Discover meals, explore ingredients, and save your favorite recipes.'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
+  @override
+  void initState() {
+    super.initState();
+    FavoritesStorage.loadFavorites();
   }
 
   @override
@@ -87,9 +95,24 @@ class _MainNavigationState extends State<MainNavigation> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Shopping list',
+            icon: const Icon(Icons.shopping_basket_outlined),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ShoppingListScreen()),
+              );
+            },
+          ),
+          IconButton(
             tooltip: 'About',
-            onPressed: _showAboutDialog,
             icon: const Icon(Icons.info_outline),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AboutScreen()),
+              );
+            },
           ),
         ],
       ),
@@ -102,7 +125,7 @@ class _MainNavigationState extends State<MainNavigation> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
-          NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: 'Favorites'),
+          NavigationDestination(icon: Icon(Icons.favorite_outline), selectedIcon: Icon(Icons.favorite), label: 'Favorites'),
         ],
       ),
     );

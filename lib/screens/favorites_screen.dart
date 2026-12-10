@@ -12,54 +12,63 @@ class FavoritesScreen extends StatefulWidget {
 }
 
 class _FavoritesScreenState extends State<FavoritesScreen> {
-  final FavoritesStorage _storage = FavoritesStorage();
-  List<Meal> _favorites = [];
   bool _loading = true;
 
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    try {
-      final items = await _storage.loadFavorites();
-      if (mounted) setState(() => _favorites = items);
-    } catch (_) {
-      if (mounted) setState(() => _favorites = []);
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _remove(Meal meal) async {
-    setState(() => _favorites.removeWhere((item) => item.id == meal.id));
-    await _storage.saveFavorites(_favorites);
-  }
-
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    await FavoritesStorage.loadFavorites();
+    if (mounted) setState(() => _loading = false);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: _loading ? const Center(child: CircularProgressIndicator())
-      : _favorites.isEmpty ? const Center(child: Text('No favorites saved yet.'))
-      : GridView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: _favorites.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, childAspectRatio: .82, crossAxisSpacing: 12, mainAxisSpacing: 12),
-        itemBuilder: (context, index) {
-          final meal = _favorites[index];
-          return Stack(children: [
-            Positioned.fill(child: MealCard(
-              meal: meal,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MealDetailScreen(mealId: meal.id))).then((_) => _load()),
-            )),
-            Positioned(right: 4, top: 4, child: CircleAvatar(
-              backgroundColor: Colors.white,
-              child: IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red), onPressed: () => _remove(meal)),
-            )),
-          ]);
-        },
-      ),
-      floatingActionButton: FloatingActionButton.small(onPressed: _load, child: const Icon(Icons.refresh)),
+    if (_loading) return const Center(child: CircularProgressIndicator());
+
+    return AnimatedBuilder(
+      animation: FavoritesStorage.revision,
+      builder: (context, _) {
+        final meals = FavoritesStorage.favorites;
+        if (meals.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.favorite_border, size: 56),
+                SizedBox(height: 12),
+                Text('No favorites yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                SizedBox(height: 6),
+                Text('Tap the heart on any recipe to save it here.', textAlign: TextAlign.center),
+              ]),
+            ),
+          );
+        }
+
+        return RefreshIndicator(
+          onRefresh: _load,
+          child: ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: meals.length,
+            itemBuilder: (context, index) {
+              final Meal meal = meals[index];
+              return MealCard(
+                meal: meal,
+                onTap: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => MealDetailScreen(mealId: meal.id)),
+                  );
+                  await _load();
+                },
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }

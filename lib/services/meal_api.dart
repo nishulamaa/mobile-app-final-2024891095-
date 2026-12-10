@@ -4,39 +4,73 @@ import '../models/category.dart';
 import '../models/meal.dart';
 
 class MealApi {
-  static const String _baseUrl = 'https://www.themealdb.com/api/json/v1/1';
+  static const String baseUrl = 'https://www.themealdb.com/api/json/v1/1';
 
-  Future<dynamic> _get(String endpoint) async {
-    final uri = Uri.parse('$_baseUrl/$endpoint');
-    final response = await http.get(uri).timeout(const Duration(seconds: 20));
+  Future<List<Category>> fetchCategories() async {
+    final response = await http
+        .get(Uri.parse('$baseUrl/categories.php'))
+        .timeout(const Duration(seconds: 20));
+
     if (response.statusCode != 200) {
-      throw Exception('Server error (${response.statusCode}). Please try again.');
+      throw Exception('Could not load categories. Please try again.');
     }
-    return jsonDecode(response.body);
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final list = data['categories'] as List? ?? [];
+    return list
+        .map((item) => Category.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
 
-  Future<List<MealCategory>> getCategories() async {
-    final data = await _get('categories.php') as Map<String, dynamic>;
-    final items = (data['categories'] as List?) ?? [];
-    return items.map((e) => MealCategory.fromJson(e as Map<String, dynamic>)).toList();
+  Future<List<Meal>> fetchMealsByCategory(String category) async {
+    final uri = Uri.parse('$baseUrl/filter.php').replace(
+      queryParameters: {'c': category},
+    );
+    final response = await http.get(uri).timeout(const Duration(seconds: 20));
+
+    if (response.statusCode != 200) {
+      throw Exception('Could not load meals. Please try again.');
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final list = data['meals'] as List? ?? [];
+    return list
+        .map((item) => Meal.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
 
-  Future<List<Meal>> getMealsByCategory(String category) async {
-    final data = await _get('filter.php?c=${Uri.encodeQueryComponent(category)}') as Map<String, dynamic>;
-    final items = (data['meals'] as List?) ?? [];
-    return items.map((e) => Meal.fromJson(e as Map<String, dynamic>)).toList();
-  }
+  Future<Meal> fetchMealDetails(String id) async {
+    final uri = Uri.parse('$baseUrl/lookup.php').replace(
+      queryParameters: {'i': id},
+    );
+    final response = await http.get(uri).timeout(const Duration(seconds: 20));
 
-  Future<Meal> getMealDetails(String id) async {
-    final data = await _get('lookup.php?i=${Uri.encodeQueryComponent(id)}') as Map<String, dynamic>;
-    final items = (data['meals'] as List?) ?? [];
-    if (items.isEmpty) throw Exception('Recipe details were not found.');
-    return Meal.fromJson(items.first as Map<String, dynamic>);
+    if (response.statusCode != 200) {
+      throw Exception('Could not load recipe details. Please try again.');
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final meals = data['meals'] as List?;
+    if (meals == null || meals.isEmpty) {
+      throw Exception('Recipe details were not found.');
+    }
+    return Meal.fromJson(meals.first as Map<String, dynamic>);
   }
 
   Future<List<Meal>> searchMeals(String query) async {
-    final data = await _get('search.php?s=${Uri.encodeQueryComponent(query)}') as Map<String, dynamic>;
-    final items = (data['meals'] as List?) ?? [];
-    return items.map((e) => Meal.fromJson(e as Map<String, dynamic>)).toList();
+    final uri = Uri.parse('$baseUrl/search.php').replace(
+      queryParameters: {'s': query},
+    );
+    final response = await http.get(uri).timeout(const Duration(seconds: 20));
+
+    if (response.statusCode != 200) {
+      throw Exception('Search failed. Please try again.');
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final list = data['meals'] as List? ?? [];
+    return list
+        .map((item) => Meal.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
 }
